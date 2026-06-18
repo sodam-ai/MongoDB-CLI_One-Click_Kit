@@ -1,0 +1,36 @@
+MongoDB Atlas CLI - One-Click Kit
+Copyright 2026 SoDam AI Studio
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+------------------------------------------------------------------------
+Third-party software installed by this kit
+------------------------------------------------------------------------
+
+This kit downloads and installs the MongoDB Atlas CLI, which is a product
+of MongoDB, Inc.
+
+  - MongoDB Atlas CLI
+    Copyright (C) MongoDB, Inc.
+    Licensed under the Apache License, Version 2.0.
+    Source: https://github.com/mongodb/mongodb-atlas-cli
+    Official downloads: https://fastdl.mongodb.org/
+
+The MongoDB Atlas CLI installer is fetched directly from MongoDB's official
+servers. This kit does not modify, repackage, or redistribute the MongoDB
+Atlas CLI binaries; it only automates their download and installation.
+
+------------------------------------------------------------------------
+Trademarks
+------------------------------------------------------------------------
+
+"MongoDB" and "MongoDB Atlas" are trademarks of MongoDB, Inc.
+This kit is an independent, community-made helper and is NOT an official
+MongoDB, Inc. product and is NOT endorsed by or affiliated with MongoDB, Inc.
+
+------------------------------------------------------------------------
+Disclaimer
+------------------------------------------------------------------------
+
+This kit is provided "AS IS", without warranty of any kind. Use at your own
+risk. Always review the scripts before running them.

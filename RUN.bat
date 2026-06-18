@@ -1,5 +1,5 @@
 @echo off
-chcp 65001 >nul
+chcp 949 >nul
 setlocal EnableExtensions EnableDelayedExpansion
 title MongoDB Atlas CLI - Control Panel
 
@@ -16,12 +16,12 @@ for /f "tokens=2,*" %%a in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\Se
 for /f "tokens=2,*" %%a in ('reg query "HKCU\Environment" /v Path 2^>nul ^| findstr /i "Path"') do set "USR_PATH=%%b"
 if defined SYS_PATH set "PATH=!SYS_PATH!;!PATH!"
 if defined USR_PATH set "PATH=!USR_PATH!;!PATH!"
-set "PATH=%ProgramFiles%\MongoDB\MongoDB Atlas CLI\;!PATH!"
+set "PATH=%LOCALAPPDATA%\Programs\MongoDBAtlasCLI\bin;%ProgramFiles%\MongoDB\MongoDB Atlas CLI\;!PATH!"
 where atlas >nul 2>&1
 if %ERRORLEVEL%==0 goto :MENU
 echo.
-echo [X] Atlas CLI is not installed yet.
-echo     Please run INSTALL.bat first.
+echo [X] Atlas CLI가 아직 설치되지 않았습니다. (Atlas CLI is not installed yet.)
+echo     먼저 INSTALL.bat을 실행하세요. (Please run INSTALL.bat first.)
 pause
 exit /b 2
 
@@ -32,13 +32,13 @@ for /f "tokens=2,*" %%a in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\Se
 for /f "tokens=2,*" %%a in ('reg query "HKCU\Environment" /v Path 2^>nul ^| findstr /i "Path"') do set "USR_PATH2=%%b"
 if defined SYS_PATH2 set "PATH=!SYS_PATH2!;!PATH!"
 if defined USR_PATH2 set "PATH=!USR_PATH2!;!PATH!"
-set "PATH=%ProgramFiles%\MongoDB\MongoDB Atlas CLI\;!PATH!"
+set "PATH=%LOCALAPPDATA%\Programs\MongoDBAtlasCLI\bin;%ProgramFiles%\MongoDB\MongoDB Atlas CLI\;!PATH!"
 cls
 echo ============================================================
-echo         MongoDB Atlas CLI - Control Panel
+echo         MongoDB Atlas CLI - Control Panel  (제어판)
 echo ============================================================
 for /f "tokens=*" %%v in ('atlas --version 2^>nul') do set "CUR_VER_LINE=%%v"
-echo   Installed version : !CUR_VER_LINE!
+echo   Installed version (설치된 버전) : !CUR_VER_LINE!
 set "WHOAMI_OUT=%TEMP%\atlas-whoami.txt"
 atlas auth whoami >"%WHOAMI_OUT%" 2>&1
 set "LOGGED_AS=(not logged in)"
@@ -48,39 +48,47 @@ echo !LOGGED_AS! | findstr /i /b /c:"Error" >nul 2>&1
 if %ERRORLEVEL%==0 set "LOGGED_AS=(not logged in)"
 echo !LOGGED_AS! | findstr /i /b /c:"ERROR" >nul 2>&1
 if %ERRORLEVEL%==0 set "LOGGED_AS=(not logged in)"
-echo   Logged in as      : !LOGGED_AS!
-echo   Folder            : %SCRIPT_DIR%
+echo   Logged in as (로그인 계정) : !LOGGED_AS!
+echo   Folder (폴더)            : %SCRIPT_DIR%
 echo ------------------------------------------------------------
-echo   ACCOUNT
-echo     1) Log In   (atlas auth login)
-echo     2) Log Out  (atlas auth logout)
-echo     3) Who Am I (atlas auth whoami)
+echo   ACCOUNT  (계정)
+echo     1) Log In   로그인          (atlas auth login)
+echo     2) Log Out  로그아웃        (atlas auth logout)
+echo     3) Who Am I 내 정보 확인    (atlas auth whoami)
 echo.
-echo   VERSION
-echo     4) Show Version
-echo     5) Check For Update (compare with newest online)
-echo     6) Update To Latest Version
+echo   VERSION  (버전)
+echo     4) Show Version  버전 보기
+echo     5) Check For Update  업데이트 확인 (최신과 비교)
+echo     6) Update To Latest Version  최신으로 업데이트
 echo.
-echo   RESOURCES
-echo     7) List My Projects     (atlas projects list)
-echo     8) List My Clusters     (atlas clusters list)
-echo     9) List Organizations   (atlas organizations list)
-echo    10) Show Current Config  (atlas config describe default)
-echo    11) Set Default Project  (atlas config set project_id)
-echo    12) First-Time Configure (atlas config init)
+echo   RESOURCES  (내 자원)
+echo     7) List My Projects     내 프로젝트 목록     (atlas projects list)
+echo     8) List My Clusters     내 클러스터 목록     (atlas clusters list)
+echo     9) List Organizations   조직 목록            (atlas organizations list)
+echo    10) Show Current Config  현재 설정 보기       (atlas config describe default)
+echo    11) Set Default Project  기본 프로젝트 설정   (atlas config set project_id)
+echo    12) First-Time Configure 최초 설정            (atlas config init)
 echo.
-echo   HELP and TOOLS
-echo    13) Show Built-in Help
-echo    14) Open Online Documentation
-echo    15) Free Atlas Command (type your own)
-echo    16) Open Project Folder in Explorer
-echo    17) Open Atlas Config Folder in Explorer
-echo    18) Export Diagnostics To a File
+echo   HELP and TOOLS  (도움말과 도구)
+echo    13) Show Built-in Help  도움말 보기
+echo    14) Open Online Documentation  온라인 설명서 열기
+echo    15) Free Atlas Command  직접 명령 입력 (type your own)
+echo    16) Open Project Folder in Explorer  키트 폴더 열기
+echo    17) Open Atlas Config Folder in Explorer  설정 폴더 열기
+echo    18) Export Diagnostics To a File  진단 파일 저장
 echo.
-echo     0) Quit
+echo     0) Quit  종료
+echo.
+echo !LOGGED_AS! | findstr /i /c:"not logged in" >nul 2>&1
+if %ERRORLEVEL%==0 goto :HINT_LOGIN
+echo   * 지금 누를 번호: 준비 완료. 8 번 누르면 내 클러스터가 보여요.   [Press 8 = Clusters]
+goto :HINT_DONE
+:HINT_LOGIN
+echo   * 지금 누를 번호: 아직 로그인 전. 1 번 누르고 Enter 하세요.   [Press 1 = Log in]
+:HINT_DONE
 echo ------------------------------------------------------------
 set "CHOICE="
-set /p "CHOICE=Type a number and press Enter: "
+set /p "CHOICE=번호를 입력하고 Enter (Type a number and press Enter): "
 if not defined CHOICE goto :MENU
 if "!CHOICE!"=="1"  goto :OPT_LOGIN
 if "!CHOICE!"=="2"  goto :OPT_LOGOUT
@@ -101,33 +109,34 @@ if "!CHOICE!"=="16" goto :OPT_OPEN_FOLDER
 if "!CHOICE!"=="17" goto :OPT_OPEN_CONFIG
 if "!CHOICE!"=="18" goto :OPT_DIAG
 if "!CHOICE!"=="0"  goto :BYE
-echo   That is not a valid choice. Please try again.
+echo   없는 번호입니다. 다시 선택하세요. (That is not a valid choice.)
 timeout /t 2 /nobreak >nul
 goto :MENU
 
 :OPT_LOGIN
-cls & echo === LOG IN === & echo.
-echo  A browser window will open. Sign in to MongoDB Atlas.
+cls & echo === LOG IN  로그인 === & echo.
+echo  브라우저 창이 열립니다. MongoDB Atlas 계정으로 로그인하세요.
+echo  (A browser window will open. Sign in to MongoDB Atlas.)
 atlas auth login
 goto :BACK
 
 :OPT_LOGOUT
-cls & echo === LOG OUT === & echo.
+cls & echo === LOG OUT  로그아웃 === & echo.
 atlas auth logout --force
 goto :BACK
 
 :OPT_WHOAMI
-cls & echo === WHO AM I === & echo.
+cls & echo === WHO AM I  내 정보 === & echo.
 atlas auth whoami
 goto :BACK
 
 :OPT_VERSION
-cls & echo === VERSION === & echo.
+cls & echo === VERSION  버전 === & echo.
 atlas --version
 goto :BACK
 
 :OPT_CHECK_UPDATE
-cls & echo === CHECK FOR UPDATE === & echo.
+cls & echo === CHECK FOR UPDATE  업데이트 확인 === & echo.
 for /f "tokens=*" %%v in ('atlas --version 2^>nul') do set "LOCAL_VER_LINE=%%v"
 echo  Installed: !LOCAL_VER_LINE!
 set "LATEST_VER="
@@ -200,7 +209,7 @@ echo  If the two versions are different, choose option 6 to update.
 goto :BACK
 
 :OPT_UPDATE
-cls & echo === UPDATE TO LATEST === & echo.
+cls & echo === UPDATE TO LATEST  최신 업데이트 === & echo.
 echo  This will install the newest Atlas CLI on top of the old one.
 echo  You may need administrator rights.
 echo.
@@ -218,28 +227,28 @@ echo  It will download the newest MSI and replace the old one.
 goto :BACK
 
 :OPT_PROJECTS
-cls & echo === MY PROJECTS === & echo.
+cls & echo === MY PROJECTS  내 프로젝트 === & echo.
 atlas projects list
 goto :BACK
 
 :OPT_CLUSTERS
-cls & echo === MY CLUSTERS === & echo.
+cls & echo === MY CLUSTERS  내 클러스터 === & echo.
 atlas clusters list
 goto :BACK
 
 :OPT_ORGS
-cls & echo === MY ORGANIZATIONS === & echo.
+cls & echo === MY ORGANIZATIONS  내 조직 === & echo.
 atlas organizations list
 goto :BACK
 
 :OPT_CONFIG_SHOW
-cls & echo === CURRENT CONFIG === & echo.
+cls & echo === CURRENT CONFIG  현재 설정 === & echo.
 atlas config describe default
 goto :BACK
 
 :OPT_SET_PROJECT
-cls & echo === SET DEFAULT PROJECT === & echo.
-echo  Please paste your Project ID (24 hex characters).
+cls & echo === SET DEFAULT PROJECT  기본 프로젝트 설정 === & echo.
+echo  프로젝트 ID(24자리)를 붙여넣으세요. Please paste your Project ID (24 hex characters).
 set "PROJ_ID="
 set /p "PROJ_ID=Project ID: "
 if not defined PROJ_ID goto :BACK
@@ -247,26 +256,26 @@ atlas config set project_id "!PROJ_ID!"
 goto :BACK
 
 :OPT_CONFIG_INIT
-cls & echo === FIRST-TIME CONFIGURE === & echo.
-echo  This will ask you for your API key and default project.
+cls & echo === FIRST-TIME CONFIGURE  최초 설정 === & echo.
+echo  API 키와 기본 프로젝트를 물어봅니다. This will ask you for your API key and default project.
 atlas config init
 goto :BACK
 
 :OPT_HELP
-cls & echo === BUILT-IN HELP === & echo.
+cls & echo === BUILT-IN HELP  도움말 === & echo.
 atlas --help
 goto :BACK
 
 :OPT_DOCS
-cls & echo === ONLINE DOCS === & echo.
+cls & echo === ONLINE DOCS  온라인 설명서 === & echo.
 start "" "https://www.mongodb.com/docs/atlas/cli/current/"
 echo  Opened your browser.
 goto :BACK
 
 :OPT_FREE
-cls & echo === FREE COMMAND === & echo.
-echo  Type any Atlas CLI command, for example:  projects list
-echo  (Just leave out the word "atlas" - we add it for you.)
+cls & echo === FREE COMMAND  직접 명령 입력 === & echo.
+echo  Atlas 명령을 직접 입력하세요. 예:  projects list
+echo  ("atlas"는 빼고 입력하세요. 자동으로 붙여줍니다.)
 set "FREE_CMD="
 set /p "FREE_CMD=atlas "
 if not defined FREE_CMD goto :BACK
@@ -274,13 +283,13 @@ atlas !FREE_CMD!
 goto :BACK
 
 :OPT_OPEN_FOLDER
-cls & echo === OPEN PROJECT FOLDER === & echo.
+cls & echo === OPEN PROJECT FOLDER  키트 폴더 열기 === & echo.
 start "" explorer "%SCRIPT_DIR%"
 echo  Opened: %SCRIPT_DIR%
 goto :BACK
 
 :OPT_OPEN_CONFIG
-cls & echo === OPEN ATLAS CONFIG FOLDER === & echo.
+cls & echo === OPEN ATLAS CONFIG FOLDER  설정 폴더 === & echo.
 set "ATLAS_CFG_DIR=%USERPROFILE%\.config\atlascli"
 if not exist "!ATLAS_CFG_DIR!" mkdir "!ATLAS_CFG_DIR!" >nul 2>&1
 start "" explorer "!ATLAS_CFG_DIR!"
@@ -288,7 +297,7 @@ echo  Opened: !ATLAS_CFG_DIR!
 goto :BACK
 
 :OPT_DIAG
-cls & echo === EXPORT DIAGNOSTICS === & echo.
+cls & echo === EXPORT DIAGNOSTICS  진단 파일 저장 === & echo.
 set "DIAG_FILE=%SCRIPT_DIR%\atlas-diagnostics.txt"
 echo Atlas CLI Diagnostics > "!DIAG_FILE!"
 echo Date: %DATE% %TIME% >> "!DIAG_FILE!"
