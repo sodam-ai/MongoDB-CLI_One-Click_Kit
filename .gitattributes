@@ -1,0 +1,6 @@
+# .bat = 한국어 Windows(CP949) + CRLF. git이 인코딩/줄바꿈을 바꾸지 않도록 고정.
+*.bat -text
+# .ps1 = UTF-8(BOM). 변환 금지.
+*.ps1 -text
+# 문서 PDF = 바이너리.
+*.pdf binary
