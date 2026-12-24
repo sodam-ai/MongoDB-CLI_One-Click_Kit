@@ -75,6 +75,12 @@ if (-not (Test-Path $src)) {
   Line '[X] 압축 안에 atlas.exe가 없습니다. (atlas.exe not found.)'; Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue; exit 3
 }
 
+# --- MongoDB 서명 확인 (아니면 복사도 실행도 하지 않음) -----------------
+if (-not (Test-AtlasSignature $src)) {
+  Line '[X] 내려받은 atlas.exe 의 MongoDB 서명을 확인하지 못해 설치하지 않았습니다. 잠시 뒤 다시 해 보세요.'
+  Line '    (Could not verify the MongoDB signature. Nothing was installed.)'; Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue; exit 3
+}
+
 # --- 4) 내 폴더에 설치 (관리자 불필요) ----------------------------------
 Line '[4/5] 내 사용자 폴더에 설치 중 (관리자 권한 없이)... (Installing, no admin)'
 $rc = Install-KitExe $src $Exe

@@ -43,6 +43,23 @@ try {
   $fresh = Join-Path $tmp 'fresh\bin\atlas.exe'
   Equal '첫 설치 실패' (Install-KitExe "$env:SystemRoot\System32\whoami.exe" $fresh) 4
   True '첫 설치 실패: 깨진 파일을 남기지 않음' (-not (Test-Path $fresh))
+
+  # 서명: MongoDB 가 서명한 그대로가 아니면 복사 · 실행 전에 멈춘다
+  $iSig = $src.IndexOf('Test-AtlasSignature $src')
+  True '설치: 서명 검사가 복사 · 실행보다 먼저' ($iSig -ge 0 -and $iSig -lt $src.IndexOf('Install-KitExe $src'))
+  $signed = "$env:SystemRoot\System32\whoami.exe"
+  True '서명 없는 파일 거부' (-not (Test-AtlasSignature $fake))
+  True '없는 파일 거부' (-not (Test-AtlasSignature (Join-Path $tmp 'none.exe')))
+  True '다른 게시자의 정상 서명 거부' (-not (Test-AtlasSignature $signed))
+  True '게시자가 맞으면 통과' (Test-AtlasSignature $signed 'Microsoft Windows')
+  $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+  if (Test-Path $edge) {
+    $changed = Join-Path $tmp 'changed.exe'
+    Copy-Item $edge $changed
+    True '내장 서명 원본은 통과' (Test-AtlasSignature $changed 'Microsoft Corporation')
+    $b = [IO.File]::ReadAllBytes($changed); $b[8192] = $b[8192] -bxor 1; [IO.File]::WriteAllBytes($changed, $b)
+    True '서명 뒤에 한 바이트 바뀐 파일 거부' (-not (Test-AtlasSignature $changed 'Microsoft Corporation'))
+  }
 } finally {
   Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
