@@ -30,6 +30,19 @@ try {
   }
 
   Equal 'atlas 가 아니면 실패' (Install-KitExe "$env:SystemRoot\System32\whoami.exe" $target) 4
+  True '실패하면 쓰던 atlas 가 그대로' (((Invoke-Atlas $target @('--version') 10).Out -join ' ') -match 'atlascli version: 1\.56\.0')
+  True '실패해도 남는 파일 없음' (@(Get-ChildItem (Split-Path $target)).Count -eq 1)
+  # 되돌리기에 실패해 깨진 파일과 .old 가 함께 남아도, 다시 시도가 .old 를 잃게 하면 안 된다
+  $kept = Join-Path $tmp 'kept\bin\atlas.exe'
+  [void](New-Item -ItemType Directory (Split-Path $kept) -Force)
+  Copy-Item $fake "$kept.old"
+  Copy-Item "$env:SystemRoot\System32\whoami.exe" $kept
+  Equal '이어진 실패' (Install-KitExe "$env:SystemRoot\System32\whoami.exe" $kept) 4
+  True '이어진 실패: 쓰던 atlas 를 잃지 않음' (((Invoke-Atlas $kept @('--version') 10).Out -join ' ') -match 'atlascli version: 1\.56\.0')
+
+  $fresh = Join-Path $tmp 'fresh\bin\atlas.exe'
+  Equal '첫 설치 실패' (Install-KitExe "$env:SystemRoot\System32\whoami.exe" $fresh) 4
+  True '첫 설치 실패: 깨진 파일을 남기지 않음' (-not (Test-Path $fresh))
 } finally {
   Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }

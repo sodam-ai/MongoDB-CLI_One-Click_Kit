@@ -219,21 +219,38 @@ function Invoke-Atlas([string]$Exe, [string[]]$Arguments, [int]$TimeoutSec = 60)
 # ---------------------------------------------------------------- 설치
 
 # 새 atlas.exe 를 제자리에 놓고 실제로 실행되는지 확인합니다. 0 = 성공, 4 = 실패.
+# 실패하면 쓰던 파일을 되돌립니다. (처음 설치였다면 깨진 파일을 남기지 않습니다.)
 function Install-KitExe([string]$Source, [string]$Target) {
+  $old = "$Target.old"
   try {
     [void](New-Item -ItemType Directory -Path (Split-Path $Target) -Force -ErrorAction Stop)
+    # 지난번에 되돌리지 못해 .old 가 남아 있으면, 지금 파일이 실행될 때만 덮어쓴다 (깨진 파일이 정상 백업을 덮지 않게)
+    if ((Test-Path -LiteralPath $Target) -and (-not (Test-Path -LiteralPath $old) -or
+        (Get-AtlasVersion (Invoke-Atlas $Target @('--version') 20).Out))) {
+      Copy-Item -LiteralPath $Target -Destination $old -Force -ErrorAction Stop
+    }
     Copy-Item -LiteralPath $Source -Destination $Target -Force -ErrorAction Stop
   } catch {
+    # 반쯤 덮어쓴 경우에만 되돌리기가 필요하다. 파일이 잠겨 있으면 원래 것이 그대로라 실패해도 된다.
+    # 되돌리기에 성공했을 때만 백업을 지운다.
+    if (Test-Path -LiteralPath $old) {
+      try { Copy-Item -LiteralPath $old -Destination $Target -Force; Remove-Item -LiteralPath $old -Force } catch {}
+    }
     Write-Host '[X] atlas 파일을 바꾸지 못했습니다. atlas 창을 모두 닫고 다시 실행하세요.'
     Write-Host '    (Close every atlas window and try again.)'
     return 4
   }
   $r = Invoke-Atlas $Target @('--version') 30
   if (-not (Get-AtlasVersion $r.Out)) {
+    try {
+      if (Test-Path -LiteralPath $old) { Move-Item -LiteralPath $old -Destination $Target -Force }
+      else { Remove-Item -LiteralPath $Target -Force }
+    } catch {}
     Write-Host '[X] 설치한 atlas 가 실행되지 않습니다. 백신이 막았는지 확인하세요.'
     Write-Host '    (The installed atlas.exe did not run. Check your antivirus.)'
     return 4
   }
+  try { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force } } catch {}
   return 0
 }
 
@@ -273,7 +290,9 @@ function Invoke-KitUninstall($Paths, [string]$BackupRoot, [bool]$RemoveSettings,
     # 2) 로그아웃 (프로그램이 있어야 보안 저장소의 로그인 정보를 지울 수 있음)
     if (Test-Path -LiteralPath $Paths.Exe) {
       $list = Invoke-Atlas $Paths.Exe @('config', 'list') 30
-      if ($list.Exit -ne 0) { $r.Code = 11; $r.FailedProfiles = @('(프로필 목록을 읽지 못함)'); return $r }
+      # 머리줄이 없으면 목록 형식을 모르는 것이므로, 로그아웃을 건너뛰고 지우지 않는다
+      $known = @($list.Out | ForEach-Object { ([string]$_).Trim() }) -contains 'PROFILE NAME'
+      if ($list.Exit -ne 0 -or -not $known) { $r.Code = 11; $r.FailedProfiles = @('(프로필 목록을 읽지 못함)'); return $r }
       foreach ($name in (Get-AtlasProfiles $list.Out)) {
         $o = Invoke-Atlas $Paths.Exe @('auth', 'logout', '--force', '-P', $name) 60
         if ($o.Exit -ne 0) { $r.FailedProfiles += $name }

@@ -53,6 +53,12 @@ try {
   True  '유지: 프로그램 없음' (-not (Test-Path $c.Paths.InstallRoot))
 
   $c = New-Case
+  $env:FAKE_ATLAS_MODE = 'noheader'
+  $r = Uninstall $c $true
+  Equal '프로필 목록 형식이 다름: 코드' $r.Code 11
+  Untouched $c '프로필 목록 형식이 다름'
+
+  $c = New-Case
   Set-Content $c.Backup 'not a folder'
   $r = Uninstall $c $true
   Equal '백업 실패: 코드' $r.Code 10

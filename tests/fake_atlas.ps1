@@ -1,10 +1,10 @@
 ﻿# 시험용 가짜 atlas.exe 를 만듭니다. 인터넷도, 실제 계정도 쓰지 않습니다.
-# FAKE_ATLAS_MODE = ok | loggedout | logoutfail | hang
+# FAKE_ATLAS_MODE = ok | loggedout | logoutfail | hang | empty | noheader
 # FAKE_ATLAS_LOG  = 받은 인자를 "|" 로 이어 한 줄씩 적는 파일
 function New-FakeAtlas([string]$Dir) {
   [void](New-Item -ItemType Directory -Path $Dir -Force)
   $exe = Join-Path $Dir 'atlas.exe'
-  $cached = Join-Path ([IO.Path]::GetTempPath()) 'mdbkit_fake_atlas_v2.exe'
+  $cached = Join-Path ([IO.Path]::GetTempPath()) 'mdbkit_fake_atlas_v3.exe'
   if (-not (Test-Path $cached)) {
     $cs = @'
 using System;
@@ -37,6 +37,7 @@ class FakeAtlas {
     }
     if (all == "auth|login" || all == "config|init") { Console.WriteLine("Successfully logged in"); return 0; }
     if (all == "config|list") {
+      if (mode == "noheader") { Console.WriteLine("a new output format"); return 0; }
       Console.WriteLine("PROFILE NAME");
       Console.WriteLine("default");
       Console.WriteLine("work");
@@ -59,6 +60,7 @@ class FakeAtlas {
     if (all.StartsWith("config|set")) { Console.WriteLine("Updated property 'project_id'"); return 0; }
     if (all.StartsWith("projects|list") || all.StartsWith("clusters|list") || all.StartsWith("organizations|list")) {
       if (outed) return Fail("unauthorized");
+      if (mode == "empty") { Console.WriteLine("{\"totalCount\":0}"); return 0; }
       if (all.StartsWith("projects")) Console.WriteLine("{\"results\":[{\"id\":\"" + Pid + "\",\"name\":\"demo\"}]}");
       else if (all.StartsWith("clusters")) Console.WriteLine("{\"results\":[{\"name\":\"Cluster0\",\"stateName\":\"IDLE\",\"mongoDBVersion\":\"8.0.0\"}]}");
       else Console.WriteLine("{\"results\":[{\"id\":\"" + Pid + "\",\"name\":\"my org\"}]}");
