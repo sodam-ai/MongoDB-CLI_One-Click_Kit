@@ -32,7 +32,7 @@
 
 - **MongoDB Atlas** = a cloud service that stores your database on the internet.
 - **Atlas CLI** = a small program to control that service with keyboard commands instead of mouse clicks.
-- **This kit** = a helper that installs that program for you and wraps it in an easy menu.
+- **This kit** = a helper that installs that program for you and wraps it in an easy window.
 
 > Analogy: Atlas is an "online warehouse", Atlas CLI is its "remote control", and this kit is "a box that buys the remote for you and adds instructions."
 
@@ -41,10 +41,10 @@
 ## 2. Quick Start (30 seconds)
 
 1. (Once) Create a free account → https://www.mongodb.com/cloud/atlas/register
-2. Double-click **`시작하기.bat`** (Start Here) → when it asks "Install?", press **Y**
-3. After install, run `시작하기.bat` again → **1** (Use) → in the menu press **1** (Log in)
+2. Double-click **`시작하기.bat`** (Start Here) → a **dashboard window** opens. If nothing is installed, it **installs right away without asking**.
+3. When it finishes, press **"처음으로"** (Home) → press the **로그인** (Log in) button under **"지금 할 일"** (What to do now).
 
-That's all. If unsure, just remember **`시작하기.bat`**.
+That's all. If unsure, just remember **`시작하기.bat`**. The window text is in Korean.
 
 ---
 
@@ -57,7 +57,7 @@ That's all. If unsure, just remember **`시작하기.bat`**.
    👉 https://www.mongodb.com/cloud/atlas/register
 
 ### Required software (nothing extra to install)
-- This kit uses only what is **built into Windows**: `PowerShell`, `curl`, `Edge`.
+- This kit uses only what is **built into Windows**: `PowerShell`, `curl`, `Edge` (the window uses Chrome if Edge is missing).
 - **No separate program to install.** (No administrator rights needed either.)
 - It downloads the **official MongoDB installer (zip)** and extracts it into your user folder.
 
@@ -67,12 +67,17 @@ That's all. If unsure, just remember **`시작하기.bat`**.
 
 ### Option A — Easiest (recommended)
 1. Double-click **`시작하기.bat`** (Start Here) in this folder.
-2. When it says "Not installed yet. Install now?", press **`Y`** on the keyboard.
-3. A black window installs automatically (about 1–2 minutes). **Wait until it finishes.**
-4. You're done when you see `INSTALL FINISHED`.
+2. The dashboard window opens. If the PC has no atlas at all, **installation starts immediately** (about 1–2 minutes). **Wait until it finishes.**
+3. You're done when you see **"설치 완료"** (Installed).
+
+> If an atlas installed some other way already exists, nothing is installed automatically. That atlas is used, and the **"키트로 설치"** (Install the kit copy) button installs this kit's copy separately.
 
 ### Option B — Direct
-- Double-clicking **`INSTALL.bat`** installs the same way.
+- Double-clicking **`INSTALL.bat`** opens the window and installs right away.
+
+### Using the black window instead
+- Add `--classic` after the file name, e.g. `INSTALL.bat --classic`.
+- On a PC where the window cannot open (no Edge and no Chrome, for example), it **automatically** continues in the black window.
 
 > ✅ **No administrator "Yes/No" popup appears**, because atlas is installed into your user folder (see section 6).
 > ⚠️ The blue "Windows protected your PC (SmartScreen)" box is different → see [Troubleshooting](#12-troubleshooting).
@@ -82,9 +87,25 @@ That's all. If unsure, just remember **`시작하기.bat`**.
 ## 5. How to Run & Use
 
 ### Run
-- **`시작하기.bat`** → `1` (Use), or double-click **`RUN.bat`** directly to open the menu.
+- Double-click **`시작하기.bat`** or **`RUN.bat`** to open the **dashboard window**.
+- Closing the window ends the program. If you close it during install/uninstall, the job still runs to the end.
 
-### Menu (RUN.bat) — what each number does
+### Dashboard window
+The top shows **installed version · login · default project**, and the **"지금 할 일"** button walks you through the order
+(install → log in → pick a default project → view clusters).
+
+| Group | Buttons |
+|---|---|
+| 계정 (Account) | 로그인 Log in ⧉ · 로그아웃 Log out · 내 정보 Who am I · 최초 설정 First-time setup ⧉ |
+| 내 자원 (Resources) | 프로젝트 Projects · 클러스터 Clusters · 조직 Organizations · 현재 설정 Config · 기본 프로젝트 Default project |
+| 관리 (Manage) | 버전 Version · 업데이트 확인 Check update · 업데이트 Update · 제거 Uninstall · 진단 저장 Diagnostics |
+| 더보기 (More) | 직접 명령 Free command ⧉ · 명령 도움말 CLI help · 설명서 Docs · 키트 폴더 Kit folder · 설정 폴더 Config folder · 닫기 Close |
+
+- **⧉** means you have to type something, so a new **black window** opens. It closes by itself on success, and the dashboard re-reads the state when you return.
+- For the **default project**, just press **"기본으로"** in the list instead of pasting an ID.
+- **글자 크게** makes the text larger.
+
+### Black-window menu (`RUN.bat --classic`) — what each number does
 The bottom of the menu shows a **"which number to press now"** hint (1 if not logged in, 8 if logged in).
 
 | No. | Name | What it does | Command |
@@ -94,7 +115,7 @@ The bottom of the menu shows a **"which number to press now"** hint (1 if not lo
 | 3 | Who Am I | Show current account | `atlas auth whoami` |
 | 4 | Show Version | Installed version | `atlas --version` |
 | 5 | Check For Update | Compare with newest | (GitHub lookup) |
-| 6 | Update To Latest | Install newest | (re-run INSTALL) |
+| 6 | Update To Latest | Install newest | (kit install script) |
 | 7 | My Projects | List projects | `atlas projects list` |
 | 8 | My Clusters | List data clusters | `atlas clusters list` |
 | 9 | Organizations | List organizations | `atlas organizations list` |
@@ -128,19 +149,24 @@ Why this kit can install **without administrator rights**:
 
 ## 7. How to Uninstall
 
-1. **`시작하기.bat`** → `3` (Uninstall), or double-click **`UNINSTALL.bat`**.
-2. To proceed, type **`YES`** in capital letters and Enter. (Anything else cancels safely.)
-3. It automatically: ① backs up settings to your **Desktop** → ② removes the program folder → ③ removes it from PATH → ④ cleans up settings.
+1. Press **"제거"** (Uninstall) in the dashboard, or double-click **`UNINSTALL.bat`**.
+2. Check what will be removed and press **"제거하기"** once. Nothing needs to be typed.
+   - Untick **"설정 · 로그인도 삭제"** to remove only the program and keep settings and login.
+   - If an atlas installed another way exists, this box starts **unticked** (that atlas uses the same settings).
+3. Order when settings are removed: ① back up settings to the **Desktop** → ② log out → ③ delete the program folder → ④ remove from PATH → ⑤ delete settings.
+   - If the backup fails, **nothing is deleted.**
+   - If logout fails, it stops and lets you choose **"다시 시도"** (try again) or **"설정 · 로그인은 남기고 프로그램만 제거"** (remove the program only).
 
-> Uninstall also needs **no administrator rights.**
+> The black-window version (`UNINSTALL.bat --classic`) asks with a single **Y / N** key.
+> Uninstall needs **no administrator rights.** An atlas installed another way is not removed.
 
 ---
 
 ## 8. Download & Update
 
 - **Download**: the kit downloads the latest version automatically during install (no manual download).
-- **Update**: `RUN.bat` → `6` (Update To Latest), or re-run `INSTALL.bat` / `시작하기.bat` to reinstall the newest version.
-- **Check latest**: `RUN.bat` → `5`.
+- **Check latest**: **"업데이트 확인"** in the window (`5` in the black window).
+- **Update**: **"업데이트"** in the window (`6` in the black window), or run `INSTALL.bat` again. Close any black window that is using atlas first, or the file cannot be replaced.
 
 ---
 
@@ -148,16 +174,16 @@ Why this kit can install **without administrator rights**:
 
 ```
 [First time]
-  Sign up (web) → 시작하기.bat → install (Y) → RUN.bat → 1 (Log in)
+  Sign up (web) → 시작하기.bat (auto install) → 로그인 → pick default project
 
 [Everyday]
-  시작하기.bat → 1 (Use) → 3 (Who am I) → 8 (Clusters) → 15 (Free command)
+  시작하기.bat → 클러스터 · 내 정보 · 직접 명령 ⧉
 
 [Update]
-  RUN.bat → 5 (Check) → 6 (Update)
+  업데이트 확인 → 업데이트
 
 [Remove]
-  UNINSTALL.bat → YES
+  제거 → 제거하기
 ```
 
 ---
@@ -167,26 +193,32 @@ Why this kit can install **without administrator rights**:
 ### Files in the kit
 | File | Role |
 |---|---|
-| `시작하기.bat` | **Entry point** — detects state, routes to install/use/remove |
-| `INSTALL.bat` | Installer launcher → calls `_install.ps1` |
-| `RUN.bat` | Usage menu (18 numbers) |
-| `UNINSTALL.bat` | Uninstaller launcher → calls `_uninstall.ps1` |
+| `시작하기.bat` | **Entry point** — opens the dashboard window |
+| `INSTALL.bat` | Install (opens the window and installs) |
+| `RUN.bat` | Use (dashboard window / `--classic` number menu) |
+| `UNINSTALL.bat` | Uninstall (confirmation screen in the window) |
+| `_dashboard.bat` | Shared window launcher (not run directly) |
+| `tools/dashboard/` | Dashboard window (page plus a small server that runs only on this PC) |
+| `_common.ps1` | Functions shared by install, uninstall and the window |
 | `_install.ps1` / `_uninstall.ps1` | Actual install/remove work (PowerShell) |
+| `tests/` | Kit self-tests (users do not need to run them) |
 | `README.md` / `README.en.md` | Docs (Korean / English) |
 | `GUIDE.md` / `GUIDE.en.md` | Beginner guide (Korean / English) |
 | `LICENSE` / `NOTICE` | License · attribution |
 
+> Copying only a `.bat` file does not work. Move the **whole folder**.
+
 ### Locations created after install
 - **Program**: `%LOCALAPPDATA%\Programs\MongoDBAtlasCLI\bin\atlas.exe`
   (e.g. `C:\Users\<you>\AppData\Local\Programs\MongoDBAtlasCLI\bin`)
-- **Settings**: `%USERPROFILE%\.config\atlascli`
+- **Settings**: `%APPDATA%\atlascli` (the old location `%USERPROFILE%\.config\atlascli` is also backed up and cleaned if present)
 - **Backup on uninstall**: `Desktop\atlascli-backup-<timestamp>`
 
 ---
 
 ## 11. Common Commands
 
-In `RUN.bat` → `15` (Free Command), type these (leave out the word `atlas`).
+Type these in **"직접 명령 ⧉"** (Free command) in the window, or `15` in the black-window menu. Leave out the word `atlas`; press Enter on an empty line to close.
 
 | Input | Meaning |
 |---|---|
@@ -209,11 +241,13 @@ In `RUN.bat` → `15` (Free Command), type these (leave out the word `atlas`).
 | Symptom | Cause | Fix |
 |---|---|---|
 | Blue "Windows protected your PC / SmartScreen" box | One-time check for internet files | **More info → Run anyway**. Or right-click file → Properties → **Unblock** → OK, then run again |
+| A black window opens instead of the dashboard | No Edge or Chrome, or a company policy blocks it | Keep using the black window; it has the same features |
+| The window says the connection was lost | The program ended (sleep mode etc.) | Close the window and double-click the `.bat` again |
 | Installed but `atlas` not found | Windows updates PATH late | **Open a new Command Prompt or restart**, then run `RUN.bat` again |
 | Login won't work | No account | First [sign up free](https://www.mongodb.com/cloud/atlas/register) |
 | Download failed | Internet / firewall | Check internet and retry. Corporate/school networks may block — try home internet |
 | Korean text looks garbled | Editor opened it as UTF-8 | The .bat files target Korean Windows (CP949) — **double-clicking runs them correctly** |
-| Need support info | — | `RUN.bat` → `18` (Export Diagnostics), attach the file when asking for help |
+| Need support info | — | **"진단 저장"** in the window, attach the file when asking for help (it contains your login email, PC name and PATH) |
 
 ---
 
@@ -221,8 +255,9 @@ In `RUN.bat` → `15` (Free Command), type these (leave out the word `atlas`).
 
 - The installer is fetched **only from MongoDB's official server** (`fastdl.mongodb.org`) and verified as genuine.
 - This kit does **not modify or redistribute** MongoDB binaries (it only automates download & install).
-- Your login/API key is stored by atlas in **your PC's config folder** (`~/.config/atlascli`).
-- On uninstall, settings are **backed up to your Desktop** — that backup may contain credentials, so handle it carefully.
+- The dashboard window is served **only inside this PC (127.0.0.1)** and answers only with a secret that is new on every launch. It cannot be reached from outside, and it can only do a fixed list of actions.
+- atlas keeps settings in **`%APPDATA%\atlascli`** and login data in the **Windows secure store**.
+- On uninstall, settings are **backed up to your Desktop** — that backup may contain secrets such as API keys, so handle it carefully.
 - Never expose API keys on screen, in documents, or in logs.
 
 ---

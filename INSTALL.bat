@@ -4,6 +4,11 @@ setlocal EnableExtensions
 title MongoDB Atlas CLI - 설치 (One-Click Installer)
 cd /d "%~dp0"
 
+if /i "%~1"=="--classic" goto :CLASSIC
+call "%~dp0_dashboard.bat" install
+if not errorlevel 1 exit /b 0
+:CLASSIC
+
 cls
 echo ============================================================
 echo    MongoDB Atlas CLI - 원클릭 설치 (One-Click Installer)
@@ -27,7 +32,7 @@ echo   끝났습니다. 이제 RUN.bat 을 더블클릭해 사용하세요.
 echo   (Done. Double-click RUN.bat to start using it.)
 echo ------------------------------------------------------------
 echo.
-pause
+timeout /t 10
 exit /b 0
 
 :FAIL
