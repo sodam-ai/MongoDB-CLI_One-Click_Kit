@@ -218,6 +218,17 @@ function Invoke-Atlas([string]$Exe, [string[]]$Arguments, [int]$TimeoutSec = 60)
 
 # ---------------------------------------------------------------- 설치
 
+# 내려받은 atlas.exe 가 MongoDB 가 서명한 그대로인지, 실행하기 전에 확인합니다. 확인하지 못하면 거짓.
+function Test-AtlasSignature([string]$Path, [string]$Publisher = 'MongoDB, Inc.') {
+  try {
+    # PowerShell 7 창에서 실행하면 모듈 경로가 섞여 자동으로 못 읽는 일이 있어 직접 읽는다
+    Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security') -ErrorAction Stop
+    $s = Get-AuthenticodeSignature -LiteralPath $Path -ErrorAction Stop
+    $name = $s.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
+    return ($s.Status -eq 'Valid' -and $name -ceq $Publisher)
+  } catch { return $false }
+}
+
 # 새 atlas.exe 를 제자리에 놓고 실제로 실행되는지 확인합니다. 0 = 성공, 4 = 실패.
 # 실패하면 쓰던 파일을 되돌립니다. (처음 설치였다면 깨진 파일을 남기지 않습니다.)
 function Install-KitExe([string]$Source, [string]$Target) {

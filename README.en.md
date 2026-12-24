@@ -47,7 +47,7 @@
 
 ## 2. Main features
 
-- **Double-click install**: downloads the Atlas CLI from the official server into your user folder. No administrator rights.
+- **Double-click install**: downloads the Atlas CLI from the official server, checks MongoDB's signature, then installs it into your user folder. No administrator rights.
 - **Dashboard window**: shows the installed version, login and default project, and tells you which button to press next.
 - **See your resources**: projects, clusters and organizations as tables; pick the default project with a button.
 - **Safe update**: if the new file does not run, the previous version is put back.
@@ -219,7 +219,9 @@ flowchart TD
   ver --> dl["Download zip from the official server"]
   dl --> check{"Valid zip that contains atlas.exe?"}
   check -- "No, or download failed" --> stop3
-  check -- "Yes" --> put["Copy to your user folder (old file is backed up)"]
+  check -- "Yes" --> sig{"Valid MongoDB, Inc. signature?"}
+  sig -- "No" --> stop3
+  sig -- "Yes" --> put["Copy to your user folder (old file is backed up)"]
   put --> run{"Does atlas --version run?"}
   run -- "No, or copy failed" --> back["Restore the old file (code 4)"]
   run -- "Yes" --> addpath["Add to your PATH"]
@@ -231,12 +233,13 @@ flowchart TD
 | 1 | Checks internet and latest version | If only the version check fails, 1.56.0 is downloaded |
 | 2 | Downloads the zip from `fastdl.mongodb.org` | Stops (code 3) |
 | 3 | Checks size (1 MB or more), zip format and `atlas.exe` | Stops (code 3) |
-| 4 | Backs up the current file, copies the new one, runs it | Restores the old file (code 4) |
-| 5 | Adds the folder to your PATH | — |
+| 4 | Checks that `atlas.exe` has a valid digital signature by `MongoDB, Inc.` | Stops without copying or running it (code 3) |
+| 5 | Backs up the current file, copies the new one, runs it | Restores the old file (code 4) |
+| 6 | Adds the folder to your PATH | — |
 
 `Program Files` (the administrator area) is never touched, so no administrator popup appears.
 
-> ⚠️ The kit **does not automatically verify the digital signature or checksum** of the download. To check it yourself, run this in PowerShell. It is normal when `Status` is `Valid` and the signer shows `MongoDB, Inc.`
+> 🔒 A file that fails the signature check is **never run**. The checksum (file fingerprint) is not compared separately. To see the signature of the installed file yourself, run this in PowerShell.
 >
 > ```powershell
 > Get-AuthenticodeSignature "$env:LOCALAPPDATA\Programs\MongoDBAtlasCLI\bin\atlas.exe" | Format-List Status, SignerCertificate
@@ -340,6 +343,8 @@ In words: (if you choose delete) backup → logout → delete program → clean 
 **2026-12-25**
 - Running a `bat` file now opens a dashboard window. Use `--classic` for the black window.
 - If install or update fails, the previous file is restored.
+- A downloaded `atlas.exe` without MongoDB's signature is not installed.
+- Removed four PDFs with outdated content. Read the `.md` documents.
 - Fixed problems with PATH, removal and updating.
 - If the login check gets no response, it is reported separately instead of saying "not logged in".
 - Lists show up to 500 items and say when there are more.
@@ -439,7 +444,6 @@ MongoDB-CLI_One-Click_Kit/
 ├─ docs/superpowers/     Dashboard design and work plan records
 ├─ README(.en).md        Documentation
 ├─ GUIDE(.en).md         Beginner guide
-├─ README · GUIDE .pdf   PDFs with older content (not updated, read the .md)
 └─ LICENSE · NOTICE      License and notices
 ```
 
@@ -483,6 +487,7 @@ Copying only the `bat` files does not work. Move the **whole folder**.
 | "로그인 확인 실패 (응답 없음)" | Check the internet, then press **다시 확인** |
 | `atlas` not found after installing | Open a new command window or restart the PC |
 | Download failed (code 3) | Check internet and firewall. On company or school networks, try another network |
+| "MongoDB 서명을 확인하지 못해…" (could not verify the MongoDB signature, code 3) | Run again a little later. If it keeps happening, run Windows Update and check whether antivirus or company security software changes or blocks the file. The atlas you already had is untouched |
 | Install failed (code 4) | Close all atlas windows and run again. Check whether antivirus blocked it |
 | Login does not work | Make sure you have an [account](https://www.mongodb.com/cloud/atlas/register). `MONGODB_ATLAS_...` environment variables, if present, are used first |
 | Korean text in a `bat` looks broken in Notepad | Close without saving. Double-clicking runs correctly |
