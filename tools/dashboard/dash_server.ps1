@@ -18,6 +18,7 @@ $script:auto = $false
 $script:act = $null
 $script:settings = $null
 $script:lastPing = Get-Date
+$script:lastTick = Get-Date
 $script:byeAt = $null
 $script:window = $null
 $script:quit = $false
@@ -73,19 +74,23 @@ function Get-State {
     installed = [bool]$exe; kit = [bool](Test-Path -LiteralPath (Get-KitPaths).Exe); version = $null
     otherAtlas = [object[]]$others; loggedIn = $false; account = $null; project = $null
     running = (Test-Running); runAct = $script:act; runSettings = $script:settings; autoInstall = $script:auto
+    noAnswer = $false
   }
   # 설치 중에 atlas 를 실행하면 파일을 바꿀 수 없게 되므로 건드리지 않습니다.
   if (-not $exe -or $o.running) { return $o }
-  $v = Invoke-Atlas $exe @('--version') 20
-  if ($v.TimedOut) { return $o }
+  # 응답이 없으면 "로그인 안 됨" 이라고 단정하지 않고 noAnswer 로 알린다
+  $wait = [Math]::Min(20, $QueryTimeoutSec)
+  $v = Invoke-Atlas $exe @('--version') $wait
+  if ($v.TimedOut) { $o.noAnswer = $true; return $o }
   $o.version = Get-AtlasVersion $v.Out
-  $w = Invoke-Atlas $exe @('auth', 'whoami') 20
+  $w = Invoke-Atlas $exe @('auth', 'whoami') $wait
+  if ($w.TimedOut) { $o.noAnswer = $true; return $o }
   if ($w.Exit -eq 0 -and $w.Out.Count) {
     $o.loggedIn = $true
     $line = [string]$w.Out[-1]
     $o.account = if ($line -match '^Logged in as (.+?)( account)?$') { $Matches[1] } else { $line }
   }
-  $d = Invoke-Atlas $exe @('config', 'describe', 'default', '-o', 'json') 20
+  $d = Invoke-Atlas $exe @('config', 'describe', 'default', '-o', 'json') $wait
   if ($d.Exit -eq 0) { $o.project = Get-DefaultProject ($d.Out -join "`n") }
   return $o
 }
@@ -103,20 +108,29 @@ function Invoke-Query([string]$What) {
   $map = @{
     whoami = @('auth', 'whoami'); version = @('--version'); help = @('--help')
     config = @('config', 'describe', 'default')
-    projects = @('projects', 'list', '-o', 'json')
-    clusters = @('clusters', 'list', '-o', 'json')
-    orgs = @('organizations', 'list', '-o', 'json')
+    projects = @('projects', 'list', '--limit', '500', '-o', 'json')
+    clusters = @('clusters', 'list', '--limit', '500', '-o', 'json')
+    orgs = @('organizations', 'list', '--limit', '500', '-o', 'json')
   }
   $exe = Get-AtlasExe
   if (-not $exe) { return @{ ok = $false; exit = -1; text = 'atlas 가 설치되어 있지 않습니다.'; data = $null; timedOut = $false } }
   $r = Invoke-Atlas $exe $map[$What] $QueryTimeoutSec
   $text = ($r.Out -join "`n")
   $data = $null
+  $total = $null
   if ($r.Exit -eq 0 -and @('projects', 'clusters', 'orgs') -contains $What) {
-    try { $data = [object[]]@(($text | ConvertFrom-Json).results) } catch {}
+    try {
+      $j = $text | ConvertFrom-Json
+      # 비어 있으면 results 가 빠진 채로 오기도 한다. 둘 다 없으면 모르는 모양이라 원문을 보여 준다.
+      $names = @($j.PSObject.Properties.Name)
+      if ($names -contains 'results' -or $names -contains 'totalCount') {
+        $data = [object[]]@($j.results | Where-Object { $_ })
+        $total = $j.totalCount
+      }
+    } catch {}
   }
   if ($r.Exit -ne 0) { $text = (@($text, $r.Err) | Where-Object { $_ }) -join "`n" }
-  @{ ok = ($r.Exit -eq 0); exit = $r.Exit; text = (Hide-Secrets $text); data = $data; timedOut = $r.TimedOut }
+  @{ ok = ($r.Exit -eq 0); exit = $r.Exit; text = (Hide-Secrets $text); data = $data; total = $total; timedOut = $r.TimedOut }
 }
 
 # ---------------------------------------------------------------- 설치 · 제거
@@ -281,6 +295,10 @@ function Handle-Api($ctx, [string]$Path, $req) {
 # 창을 닫으면 끝냅니다. 설치 · 제거가 도는 중에는 끝날 때까지 기다립니다.
 function Test-Exit {
   Update-Run
+  # PC 가 절전에서 깨어난 직후에는 창이 아직 신호를 못 보낸 것뿐이므로 다시 기다린다
+  $tick = Get-Date
+  if (($tick - $script:lastTick).TotalSeconds -gt 30) { $script:lastPing = $tick }
+  $script:lastTick = $tick
   if (Test-Running) { return $false }
   if (Test-Path -LiteralPath (Join-Path $dir 'abort')) { return $true }
   if ($script:quit) { return $true }
@@ -316,7 +334,7 @@ try {
   Write-Mark 'server' "$port $token"
 
   if (Test-Path -LiteralPath (Join-Path $dir 'abort')) { throw 'aborted' }
-  $argStr = "--app=http://127.0.0.1:$port/?k=$token --user-data-dir=`"$(Join-Path $dir 'profile')`" --no-first-run --no-default-browser-check --window-size=1100,860"
+  $argStr = "--app=http://127.0.0.1:$port/?k=$token --user-data-dir=`"$(Join-Path $dir 'profile')`" --no-first-run --no-default-browser-check --disable-features=msImplicitSignin --window-size=1100,860"
   $script:window = Start-Process -FilePath $Browser -ArgumentList $argStr -PassThru
 
   while ($true) {

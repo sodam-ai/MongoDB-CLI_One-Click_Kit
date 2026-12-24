@@ -136,6 +136,46 @@ try {
   } finally { $m.ReleaseMutex(); $m.Dispose() }
   Stop-TestServer $s
 
+  # 빈 목록(results 없음), 많은 목록, 응답 없음
+  [void](New-FakeAtlas (Get-KitPaths).BinDir)
+  $env:FAKE_ATLAS_MODE = 'empty'
+  $s = Start-TestServer $kit 'home' $noop $none; $servers += $s
+  $q = (Invoke-Api $s POST '/api/query' @{ what = 'clusters' })
+  True '빈 목록: 항목 0개' ($q.Json.ok -and @($q.Json.data).Count -eq 0 -and -not $q.Text.Contains('null]'))
+  Stop-TestServer $s
+  $env:FAKE_ATLAS_MODE = 'ok'
+  Clear-Content $env:FAKE_ATLAS_LOG
+  $s = Start-TestServer $kit 'home' $noop $none; $servers += $s
+  foreach ($w in 'projects', 'clusters', 'orgs') { [void](Invoke-Api $s POST '/api/query' @{ what = $w }) }
+  Equal '목록은 500개까지 요청' @((Get-Content $env:FAKE_ATLAS_LOG) -match 'list\|--limit\|500\|-o\|json').Count 3
+  $st = (Invoke-Api $s GET '/api/state').Json
+  True '정상 상태: 응답 없음 아님' ($st.PSObject.Properties.Name -contains 'noAnswer' -and -not $st.noAnswer)
+  Stop-TestServer $s
+  $env:FAKE_ATLAS_MODE = 'hang'
+  $s = Start-TestServer $kit 'home' $noop $none 3; $servers += $s
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  $st = (Invoke-Api $s GET '/api/state').Json
+  True '응답 없음을 알림' ($st.noAnswer -eq $true)
+  True '응답 없음: 20초 안에' ($sw.Elapsed.TotalSeconds -lt 20)
+  Stop-TestServer $s
+  $env:FAKE_ATLAS_MODE = 'ok'
+
+  # 설정 남김 제거는 이어 쓸 수 있다고 알린다
+  $s = Start-TestServer $kit 'home' $noop $none; $servers += $s
+  [void](Invoke-Api $s POST '/api/run' @{ act = 'uninstall'; settings = 'Keep'; confirm = $true })
+  for ($i = 0; $i -lt 40 -and (Invoke-Api $s GET '/api/log?from=0').Json.running; $i++) { Start-Sleep -Milliseconds 300 }
+  True '설정 남김: 다시 설치하면 이어서' ((Invoke-Api $s GET '/api/log?from=0').Json.text -match '이어서')
+  Stop-TestServer $s
+  [void](New-FakeAtlas (Get-KitPaths).BinDir)
+
+  # 임시 프로필의 Edge 가 윈도우 계정으로 자동 로그인(즐겨찾기·암호 동기화)하지 않게 연다
+  $rec = Join-Path $tmp 'rec.exe'
+  Add-Type -OutputAssembly $rec -OutputType WindowsApplication -TypeDefinition 'class P { static void Main(string[] a) { System.IO.File.WriteAllLines(System.Reflection.Assembly.GetExecutingAssembly().Location + ".args", a); } }'
+  $s = Start-TestServer $kit 'home' $rec $none; $servers += $s
+  for ($i = 0; $i -lt 50 -and -not (Test-Path "$rec.args"); $i++) { Start-Sleep -Milliseconds 100 }
+  True '창: 계정 자동 로그인 끔' (@(Get-Content "$rec.args" -ErrorAction SilentlyContinue) -contains '--disable-features=msImplicitSignin')
+  Stop-TestServer $s
+
   # /api/menu 가 쓰는 명령줄 모양: 공백·괄호·&·! 가 든 경로
   $odd = "$tmp\한글 kit (1) & !"
   Copy-Kit $odd
