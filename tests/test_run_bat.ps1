@@ -49,4 +49,24 @@ True 'winget · MSI 안내 없음' (-not ($b -match '(?i)winget|\bMSI\b'))
 True '예전 설정 위치를 열지 않음' (-not $b.Contains('.config\atlascli'))
 True 'CRLF 유지' (-not ($b -match "(?<!`r)`n"))
 
+# 검은 창 메뉴의 목록도 500개까지 요청한다
+$tmp2 = New-TempDir
+try {
+  $env:LOCALAPPDATA = "$tmp2\local"; $env:APPDATA = "$tmp2\roaming"; $env:FAKE_ATLAS_LOG = "$tmp2\atlas.log"; $env:FAKE_ATLAS_MODE = 'ok'
+  [void](New-FakeAtlas (Get-KitPaths).BinDir)
+  Copy-Kit "$tmp2\kit"
+  foreach ($n in 7, 8, 9) { [void](Invoke-Bat "$tmp2\kit\RUN.bat" "--menu $n" @('', '') -TimeoutSec 20) }
+  Equal '검은 창 목록: 500개까지' @((Get-Content $env:FAKE_ATLAS_LOG) -match 'list\|--limit\|500').Count 3
+} finally { Remove-Item $tmp2 -Recurse -Force -ErrorAction SilentlyContinue }
+
+# 압축을 풀지 않고 bat 하나만 실행하면 그렇다고 알려 준다
+$alone = New-TempDir
+try {
+  foreach ($b in 'INSTALL.bat', 'UNINSTALL.bat', 'RUN.bat', '시작하기.bat') {
+    Copy-Item (Join-Path $Root $b) $alone
+    $r = Invoke-Bat (Join-Path $alone $b) '' @('', '') -TimeoutSec 20
+    True "$b 만 있으면: 압축 풀기 안내" (-not $r.TimedOut -and $r.Text -match '압축' -and $r.Text -notmatch '인터넷')
+  }
+} finally { Remove-Item $alone -Recurse -Force -ErrorAction SilentlyContinue }
+
 Finish-Test

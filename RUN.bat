@@ -3,6 +3,7 @@ chcp 949 >nul
 setlocal EnableExtensions DisableDelayedExpansion
 title MongoDB Atlas CLI - Control Panel
 
+if not exist "%~dp0_common.ps1" goto :NOT_EXTRACTED
 set "SCRIPT_DIR=%~dp0"
 set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 cd /d "%SCRIPT_DIR%"
@@ -142,8 +143,8 @@ goto :MENU
 
 :OPT_LOGIN
 cls & echo === LOG IN  로그인 === & echo.
-echo  화면 안내를 따라 하세요. 브라우저에서 확인 코드를 넣을 수 있어요.
-echo  (Follow the prompts. You may be asked to enter a code in your browser.)
+echo  로그인 방식을 물으면, 처음이라면 UserAccount 에서 Enter 를 누르세요. 브라우저가 열립니다.
+echo  (If asked for a login type, press Enter on UserAccount. A browser opens.)
 atlas auth login
 goto :BACK
 
@@ -251,17 +252,17 @@ goto :BACK
 
 :OPT_PROJECTS
 cls & echo === MY PROJECTS  내 프로젝트 === & echo.
-atlas projects list
+atlas projects list --limit 500
 goto :BACK
 
 :OPT_CLUSTERS
 cls & echo === MY CLUSTERS  내 클러스터 === & echo.
-atlas clusters list
+atlas clusters list --limit 500
 goto :BACK
 
 :OPT_ORGS
 cls & echo === MY ORGANIZATIONS  내 조직 === & echo.
-atlas organizations list
+atlas organizations list --limit 500
 goto :BACK
 
 :OPT_CONFIG_SHOW
@@ -381,3 +382,12 @@ exit /b 0
 :BYE
 echo Bye!
 exit /b 0
+
+:NOT_EXTRACTED
+echo.
+echo  [X] 키트의 다른 파일이 함께 있지 않습니다.
+echo      압축(ZIP) 파일을 먼저 모두 푼 뒤, 풀린 폴더에서 실행하세요.
+echo      (Extract the whole ZIP first, then run this from the extracted folder.)
+echo.
+pause
+exit /b 5
