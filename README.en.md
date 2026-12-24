@@ -465,6 +465,8 @@ Copying only the `bat` files does not work. Move the **whole folder**.
 - **Password**: you log in on MongoDB's page in your browser. The kit never receives your password.
 - **The diagnostics file** contains your login e-mail, PC name, user name and PATH. Do not post it publicly.
 - **The backup folder** may contain secrets such as API keys. Do not give it to others; delete it when not needed.
+  - If your Desktop is **synced by OneDrive or a similar service, the backup is uploaded to the cloud too.**
+  - The backup is made before logout, so it remains even when removal stops because logout failed (code 11). Each retry makes a new one, so check and delete them.
 - **On a shared PC**, log out after use.
 - **Direct commands** apply to your real account at once. Creating or deleting clusters can cost money or destroy data.
 
