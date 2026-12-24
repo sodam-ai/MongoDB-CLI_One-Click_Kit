@@ -4,9 +4,10 @@ $ErrorActionPreference = 'Stop'
 try { chcp 949 > $null; [Console]::OutputEncoding = [System.Text.Encoding]::GetEncoding(949) } catch {}
 $ProgressPreference = 'SilentlyContinue'
 
-$InstallRoot = Join-Path $env:LOCALAPPDATA 'Programs\MongoDBAtlasCLI'
-$BinDir      = Join-Path $InstallRoot 'bin'
-$Exe         = Join-Path $BinDir 'atlas.exe'
+. (Join-Path $PSScriptRoot '_common.ps1')
+$Paths  = Get-KitPaths
+$BinDir = $Paths.BinDir
+$Exe    = $Paths.Exe
 $Fallback    = '1.56.0'
 
 function Line($s){ Write-Host $s }
@@ -29,17 +30,7 @@ try {
 
 # --- 1) 최신 버전 찾기 ---------------------------------------------------
 Line '[1/5] 최신 버전 확인 중... (Finding latest version)'
-$ver = $null
-try {
-  $req = [System.Net.HttpWebRequest]::Create('https://github.com/mongodb/mongodb-atlas-cli/releases/latest')
-  $req.UserAgent = 'atlas-cli-installer'
-  $req.AllowAutoRedirect = $false
-  $req.Timeout = 20000
-  $resp = $req.GetResponse()
-  $loc = $resp.Headers['Location']
-  $resp.Close()
-  if ($loc -match 'v(\d+\.\d+\.\d+)') { $ver = $Matches[1] }
-} catch {}
+$ver = Get-LatestAtlasVersion
 if (-not $ver) { $ver = $Fallback; Line "    (확인 실패 - 안전한 기본 버전 $Fallback 사용)" }
 Line "    버전 (version): $ver"
 
@@ -75,7 +66,10 @@ if (-not ($head[0] -eq 0x50 -and $head[1] -eq 0x4B)) {
 # --- 3) 압축 풀기 --------------------------------------------------------
 Line '[3/5] 압축 푸는 중... (Extracting)'
 $ex = Join-Path $tmp 'x'
-Expand-Archive -Path $zip -DestinationPath $ex -Force
+try { Expand-Archive -Path $zip -DestinationPath $ex -Force }
+catch {
+  Line '[X] 압축을 풀지 못했습니다. 디스크 공간을 확인하세요. (Could not extract.)'; Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue; exit 3
+}
 $src = Join-Path $ex 'bin\atlas.exe'
 if (-not (Test-Path $src)) {
   Line '[X] 압축 안에 atlas.exe가 없습니다. (atlas.exe not found.)'; Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue; exit 3
@@ -83,19 +77,19 @@ if (-not (Test-Path $src)) {
 
 # --- 4) 내 폴더에 설치 (관리자 불필요) ----------------------------------
 Line '[4/5] 내 사용자 폴더에 설치 중 (관리자 권한 없이)... (Installing, no admin)'
-New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
-Copy-Item $src $Exe -Force
+$rc = Install-KitExe $src $Exe
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+if ($rc -ne 0) { exit $rc }
 
 # --- 5) PATH 등록 (중복 없이) -------------------------------------------
 Line '[5/5] 명령어로 쓰도록 PATH에 등록 중... (Adding to PATH)'
-$userPath = [Environment]::GetEnvironmentVariable('Path','User')
-if (-not $userPath) { $userPath = '' }
-$parts = $userPath.Split(';') | Where-Object { $_ -ne '' }
-if ($parts -notcontains $BinDir) {
-  $newPath = ($parts + $BinDir) -join ';'
-  [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+$old = Read-UserPath
+$new = Add-PathEntry $old.Value $BinDir
+if ($new.Changed) {
+  Write-UserPath $new.Value $old.Kind
+  Send-EnvironmentChanged
   Line '    PATH에 등록했습니다. (PATH updated.)'
+  if ($new.Repaired) { Line '    붙어 있던 PATH 항목을 둘로 나눠 되돌렸습니다. (Repaired a glued PATH entry.)' }
 } else {
   Line '    이미 등록되어 있습니다. (Already on PATH.)'
 }
@@ -106,9 +100,9 @@ Line ''
 Line '============================================================'
 Line '   INSTALL FINISHED   설치 완료'
 Line '============================================================'
-try { & $Exe --version } catch {}
+Line "   설치된 버전 (version): $(Get-AtlasVersion (Invoke-Atlas $Exe @('--version') 30).Out)"
 Line ''
 Line "   설치 위치 (Installed at): $Exe"
-Line '   다음 단계: RUN.bat 을 실행하세요. (Next: run RUN.bat)'
+Line '   다음 단계: 로그인하세요. (Next: log in)'
 Line '   * 관리자 팝업 없이 설치되었습니다. (Installed with NO admin popup.)'
 exit 0

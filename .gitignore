@@ -13,3 +13,6 @@ atlas-diagnostics.txt
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# 로컬 AI 도구 상태 (커밋 제외)
+.omc/

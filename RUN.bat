@@ -1,15 +1,26 @@
 @echo off
 chcp 949 >nul
-setlocal EnableExtensions EnableDelayedExpansion
+setlocal EnableExtensions DisableDelayedExpansion
 title MongoDB Atlas CLI - Control Panel
 
+if not exist "%~dp0_common.ps1" goto :NOT_EXTRACTED
 set "SCRIPT_DIR=%~dp0"
 set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 cd /d "%SCRIPT_DIR%"
-set "LAST_LOG=%SCRIPT_DIR%\last-run.log"
+if /i "%~1"=="--menu" goto :NO_DASH
+if /i "%~1"=="--diag" goto :NO_DASH
+if /i "%~1"=="--classic" goto :NO_DASH
+call "%SCRIPT_DIR%\_dashboard.bat" home
+if not errorlevel 1 exit /b 0
+:NO_DASH
+setlocal EnableDelayedExpansion
+set "ONESHOT="
+if /i "%~1"=="--menu" set "ONESHOT=%~2"
+if /i "%~1"=="--diag" set "ONESHOT=diag"
+if "!ONESHOT!"=="diag" goto :ONESHOT_RUN
 
 where atlas >nul 2>&1
-if %ERRORLEVEL%==0 goto :MENU
+if %ERRORLEVEL%==0 goto :START
 set "SYS_PATH="
 set "USR_PATH="
 for /f "tokens=2,*" %%a in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment" /v Path 2^>nul ^| findstr /i "Path"') do set "SYS_PATH=%%b"
@@ -18,14 +29,18 @@ if defined SYS_PATH set "PATH=!SYS_PATH!;!PATH!"
 if defined USR_PATH set "PATH=!USR_PATH!;!PATH!"
 set "PATH=%LOCALAPPDATA%\Programs\MongoDBAtlasCLI\bin;%ProgramFiles%\MongoDB\MongoDB Atlas CLI\;!PATH!"
 where atlas >nul 2>&1
-if %ERRORLEVEL%==0 goto :MENU
+if %ERRORLEVEL%==0 goto :START
 echo.
 echo [X] Atlas CLI가 아직 설치되지 않았습니다. (Atlas CLI is not installed yet.)
 echo     먼저 INSTALL.bat을 실행하세요. (Please run INSTALL.bat first.)
 pause
 exit /b 2
 
-:MENU
+:START
+if defined ONESHOT goto :ONESHOT_RUN
+goto :MENU
+
+:SET_PATH
 set "SYS_PATH2="
 set "USR_PATH2="
 for /f "tokens=2,*" %%a in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment" /v Path 2^>nul ^| findstr /i "Path"') do set "SYS_PATH2=%%b"
@@ -33,12 +48,23 @@ for /f "tokens=2,*" %%a in ('reg query "HKCU\Environment" /v Path 2^>nul ^| find
 if defined SYS_PATH2 set "PATH=!SYS_PATH2!;!PATH!"
 if defined USR_PATH2 set "PATH=!USR_PATH2!;!PATH!"
 set "PATH=%LOCALAPPDATA%\Programs\MongoDBAtlasCLI\bin;%ProgramFiles%\MongoDB\MongoDB Atlas CLI\;!PATH!"
+exit /b 0
+
+REM 대시보드 창이 부르는 방식: 번호 하나만 실행하고 끝난다.
+:ONESHOT_RUN
+call :SET_PATH
+set "CHOICE=!ONESHOT!"
+if "!CHOICE!"=="diag" goto :OPT_DIAG
+goto :DISPATCH
+
+:MENU
+call :SET_PATH
 cls
 echo ============================================================
 echo         MongoDB Atlas CLI - Control Panel  (제어판)
 echo ============================================================
-for /f "tokens=*" %%v in ('atlas --version 2^>nul') do set "CUR_VER_LINE=%%v"
-echo   Installed version (설치된 버전) : !CUR_VER_LINE!
+call :GET_VER
+echo   Installed version (설치된 버전) : !CUR_VER!
 set "WHOAMI_OUT=%TEMP%\atlas-whoami.txt"
 atlas auth whoami >"%WHOAMI_OUT%" 2>&1
 set "LOGGED_AS=(not logged in)"
@@ -49,7 +75,7 @@ if %ERRORLEVEL%==0 set "LOGGED_AS=(not logged in)"
 echo !LOGGED_AS! | findstr /i /b /c:"ERROR" >nul 2>&1
 if %ERRORLEVEL%==0 set "LOGGED_AS=(not logged in)"
 echo   Logged in as (로그인 계정) : !LOGGED_AS!
-echo   Folder (폴더)            : %SCRIPT_DIR%
+echo   Folder (폴더)            : !SCRIPT_DIR!
 echo ------------------------------------------------------------
 echo   ACCOUNT  (계정)
 echo     1) Log In   로그인          (atlas auth login)
@@ -90,6 +116,7 @@ echo ------------------------------------------------------------
 set "CHOICE="
 set /p "CHOICE=번호를 입력하고 Enter (Type a number and press Enter): "
 if not defined CHOICE goto :MENU
+:DISPATCH
 if "!CHOICE!"=="1"  goto :OPT_LOGIN
 if "!CHOICE!"=="2"  goto :OPT_LOGOUT
 if "!CHOICE!"=="3"  goto :OPT_WHOAMI
@@ -110,13 +137,14 @@ if "!CHOICE!"=="17" goto :OPT_OPEN_CONFIG
 if "!CHOICE!"=="18" goto :OPT_DIAG
 if "!CHOICE!"=="0"  goto :BYE
 echo   없는 번호입니다. 다시 선택하세요. (That is not a valid choice.)
+if defined ONESHOT exit /b 1
 timeout /t 2 /nobreak >nul
 goto :MENU
 
 :OPT_LOGIN
 cls & echo === LOG IN  로그인 === & echo.
-echo  브라우저 창이 열립니다. MongoDB Atlas 계정으로 로그인하세요.
-echo  (A browser window will open. Sign in to MongoDB Atlas.)
+echo  로그인 방식을 물으면, 처음이라면 UserAccount 에서 Enter 를 누르세요. 브라우저가 열립니다.
+echo  (If asked for a login type, press Enter on UserAccount. A browser opens.)
 atlas auth login
 goto :BACK
 
@@ -137,8 +165,8 @@ goto :BACK
 
 :OPT_CHECK_UPDATE
 cls & echo === CHECK FOR UPDATE  업데이트 확인 === & echo.
-for /f "tokens=*" %%v in ('atlas --version 2^>nul') do set "LOCAL_VER_LINE=%%v"
-echo  Installed: !LOCAL_VER_LINE!
+call :GET_VER
+echo  Installed     : !CUR_VER!
 set "LATEST_VER="
 where curl >nul 2>&1
 if %ERRORLEVEL%==0 goto :CHECK_VIA_CURL
@@ -205,40 +233,36 @@ goto :BACK
 if not defined LATEST_VER goto :CHECK_FAILED
 echo  Newest online : !LATEST_VER!
 echo.
-echo  If the two versions are different, choose option 6 to update.
+echo !LATEST_VER!| findstr /e /l /c:"!CUR_VER!" >nul 2>&1
+if %ERRORLEVEL%==0 goto :CHECK_SAME
+echo  업데이트가 있습니다. 6번을 누르세요. (An update is available: choose 6.)
+goto :BACK
+:CHECK_SAME
+echo  최신입니다. (You are up to date.)
 goto :BACK
 
 :OPT_UPDATE
 cls & echo === UPDATE TO LATEST  최신 업데이트 === & echo.
-echo  This will install the newest Atlas CLI on top of the old one.
-echo  You may need administrator rights.
+echo  키트 설치 절차를 다시 실행해 최신으로 바꿉니다. 관리자 권한은 필요 없습니다.
+echo  (Re-running the kit installer. No administrator rights needed.)
 echo.
-where winget >nul 2>&1
-if %ERRORLEVEL%==0 goto :UPDATE_WINGET
-goto :UPDATE_RERUN_INSTALLER
-
-:UPDATE_WINGET
-winget upgrade --id MongoDB.MongoDBAtlasCLI --silent --accept-source-agreements --accept-package-agreements
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\_install.ps1"
 goto :BACK
 
-:UPDATE_RERUN_INSTALLER
-echo  winget is not on this PC. Please re-run INSTALL.bat to update.
-echo  It will download the newest MSI and replace the old one.
-goto :BACK
 
 :OPT_PROJECTS
 cls & echo === MY PROJECTS  내 프로젝트 === & echo.
-atlas projects list
+atlas projects list --limit 500
 goto :BACK
 
 :OPT_CLUSTERS
 cls & echo === MY CLUSTERS  내 클러스터 === & echo.
-atlas clusters list
+atlas clusters list --limit 500
 goto :BACK
 
 :OPT_ORGS
 cls & echo === MY ORGANIZATIONS  내 조직 === & echo.
-atlas organizations list
+atlas organizations list --limit 500
 goto :BACK
 
 :OPT_CONFIG_SHOW
@@ -257,7 +281,7 @@ goto :BACK
 
 :OPT_CONFIG_INIT
 cls & echo === FIRST-TIME CONFIGURE  최초 설정 === & echo.
-echo  API 키와 기본 프로젝트를 물어봅니다. This will ask you for your API key and default project.
+echo  로그인 방식 고르기(계정, 서비스 계정, API 키). Choose how to log in.
 atlas config init
 goto :BACK
 
@@ -276,21 +300,26 @@ goto :BACK
 cls & echo === FREE COMMAND  직접 명령 입력 === & echo.
 echo  Atlas 명령을 직접 입력하세요. 예:  projects list
 echo  ("atlas"는 빼고 입력하세요. 자동으로 붙여줍니다.)
+:FREE_LOOP
 set "FREE_CMD="
 set /p "FREE_CMD=atlas "
-if not defined FREE_CMD goto :BACK
+if not defined FREE_CMD goto :FREE_DONE
 atlas !FREE_CMD!
+if defined ONESHOT goto :FREE_LOOP
+goto :BACK
+:FREE_DONE
+if defined ONESHOT exit /b 0
 goto :BACK
 
 :OPT_OPEN_FOLDER
 cls & echo === OPEN PROJECT FOLDER  키트 폴더 열기 === & echo.
-start "" explorer "%SCRIPT_DIR%"
-echo  Opened: %SCRIPT_DIR%
+start "" explorer "!SCRIPT_DIR!"
+echo  Opened: !SCRIPT_DIR!
 goto :BACK
 
 :OPT_OPEN_CONFIG
 cls & echo === OPEN ATLAS CONFIG FOLDER  설정 폴더 === & echo.
-set "ATLAS_CFG_DIR=%USERPROFILE%\.config\atlascli"
+set "ATLAS_CFG_DIR=%APPDATA%\atlascli"
 if not exist "!ATLAS_CFG_DIR!" mkdir "!ATLAS_CFG_DIR!" >nul 2>&1
 start "" explorer "!ATLAS_CFG_DIR!"
 echo  Opened: !ATLAS_CFG_DIR!
@@ -298,14 +327,14 @@ goto :BACK
 
 :OPT_DIAG
 cls & echo === EXPORT DIAGNOSTICS  진단 파일 저장 === & echo.
-set "DIAG_FILE=%SCRIPT_DIR%\atlas-diagnostics.txt"
+set "DIAG_FILE=!SCRIPT_DIR!\atlas-diagnostics.txt"
 echo Atlas CLI Diagnostics > "!DIAG_FILE!"
 echo Date: %DATE% %TIME% >> "!DIAG_FILE!"
 echo Computer: %COMPUTERNAME% >> "!DIAG_FILE!"
 echo User: %USERNAME% >> "!DIAG_FILE!"
 echo OS Arch: %PROCESSOR_ARCHITECTURE% >> "!DIAG_FILE!"
 for /f "tokens=2 delims=[]" %%v in ('ver') do echo Windows: %%v >> "!DIAG_FILE!"
-echo Folder: %SCRIPT_DIR% >> "!DIAG_FILE!"
+echo Folder: !SCRIPT_DIR! >> "!DIAG_FILE!"
 echo. >> "!DIAG_FILE!"
 echo --- atlas --version --- >> "!DIAG_FILE!"
 atlas --version >> "!DIAG_FILE!" 2>&1
@@ -325,11 +354,40 @@ echo  Saved to: !DIAG_FILE!
 goto :BACK
 
 :BACK
+if defined ONESHOT goto :ONESHOT_END
 echo.
 echo ------------------------------------------------------------
 pause
 goto :MENU
 
+:ONESHOT_END
+set "RC=%ERRORLEVEL%"
+if "!ONESHOT!"=="diag" exit /b 0
+if not "!RC!"=="0" goto :ONESHOT_FAIL
+echo.
+echo  완료했습니다. 잠시 뒤 창이 닫힙니다. (Done.)
+timeout /t 3 >nul 2>&1
+exit /b 0
+:ONESHOT_FAIL
+echo.
+echo  [X] 실패했습니다. 위 내용을 확인하세요. (Something went wrong.)
+pause
+exit /b !RC!
+
+:GET_VER
+set "CUR_VER="
+for /f "tokens=3" %%v in ('atlas --version 2^>nul ^| findstr /b /c:"atlascli version:"') do set "CUR_VER=%%v"
+exit /b 0
+
 :BYE
 echo Bye!
 exit /b 0
+
+:NOT_EXTRACTED
+echo.
+echo  [X] 키트의 다른 파일이 함께 있지 않습니다.
+echo      압축(ZIP) 파일을 먼저 모두 푼 뒤, 풀린 폴더에서 실행하세요.
+echo      (Extract the whole ZIP first, then run this from the extracted folder.)
+echo.
+pause
+exit /b 5

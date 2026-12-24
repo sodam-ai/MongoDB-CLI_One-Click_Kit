@@ -2,7 +2,13 @@
 chcp 949 >nul
 setlocal EnableExtensions
 title MongoDB Atlas CLI - 설치 (One-Click Installer)
+if not exist "%~dp0_common.ps1" goto :NOT_EXTRACTED
 cd /d "%~dp0"
+
+if /i "%~1"=="--classic" goto :CLASSIC
+call "%~dp0_dashboard.bat" install
+if not errorlevel 1 exit /b 0
+:CLASSIC
 
 cls
 echo ============================================================
@@ -27,7 +33,7 @@ echo   끝났습니다. 이제 RUN.bat 을 더블클릭해 사용하세요.
 echo   (Done. Double-click RUN.bat to start using it.)
 echo ------------------------------------------------------------
 echo.
-pause
+timeout /t 10
 exit /b 0
 
 :FAIL
@@ -40,3 +46,12 @@ echo ------------------------------------------------------------
 echo.
 pause
 exit /b %RC%
+
+:NOT_EXTRACTED
+echo.
+echo  [X] 키트의 다른 파일이 함께 있지 않습니다.
+echo      압축(ZIP) 파일을 먼저 모두 푼 뒤, 풀린 폴더에서 실행하세요.
+echo      (Extract the whole ZIP first, then run this from the extracted folder.)
+echo.
+pause
+exit /b 5
