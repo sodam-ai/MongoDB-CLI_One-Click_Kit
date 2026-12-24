@@ -20,7 +20,7 @@ Korean version: [`GUIDE.md`](./GUIDE.md) · Full docs: [`README.en.md`](./README
 
 ## 1. Install
 
-1. Find **`시작하기.bat`** (Start Here) in this folder.
+1. If you downloaded a ZIP, **extract all of it first** (do not run files from inside the ZIP). In the extracted folder, find **`시작하기.bat`** (Start Here).
 2. **Double-click** it with your mouse.
 3. If a blue **"Windows protected your PC"** box appears:
    - Click **[More info]** → then click the **[Run anyway]** button.
@@ -38,7 +38,8 @@ Korean version: [`GUIDE.md`](./GUIDE.md) · Full docs: [`README.en.md`](./README
 1. Double-click **`시작하기.bat`**. → The dashboard window opens.
 2. Just press the **"지금 할 일"** (What to do now) button on the dark band, in order.
 3. **If it's your first time:**
-   - **"로그인"** (Log in) → a black window opens → follow it, your browser opens → log in with your Atlas account
+   - **"로그인"** (Log in) → a black window opens → if it asks for a login type, press **Enter** on `UserAccount` → your browser opens → log in with your Atlas account
+   - If you see **"로그인 확인 실패 (응답 없음)"** (login check failed), check your internet and press **"다시 확인"** (check again)
    - Return to the dashboard → **"고르기"** (Choose) → press **"기본으로"** on a project
    - **"보기"** (View) → your data clusters
 4. When done, close the window. (The program ends too.)
@@ -68,7 +69,7 @@ Korean version: [`GUIDE.md`](./GUIDE.md) · Full docs: [`README.en.md`](./README
 | Download failed | Check internet and retry. On corporate/school networks, try home internet |
 | Korean text looks garbled | That's from opening it in Notepad — **running it (double-click) works fine** |
 
-If still stuck, press **"진단 저장"** (Diagnostics) in the window and share the file when asking for help. (It contains your email and PC name.)
+If still stuck, press **"진단 저장"** (Diagnostics) in the window and share the file when asking for help. (It contains your login e-mail, PC name, user name and PATH, so do not post it publicly.)
 
 ---
 
