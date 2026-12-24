@@ -33,7 +33,11 @@ function Invoke-Bat([string]$Bat, [string]$Arguments = '', [string[]]$Lines = @(
   $psi.RedirectStandardError = $true
   $psi.StandardOutputEncoding = [Text.Encoding]::GetEncoding(949)
   $psi.StandardErrorEncoding = [Text.Encoding]::GetEncoding(949)
-  $p = [Diagnostics.Process]::Start($psi)
+  # 콘솔 입력이 UTF-8 이면 .NET 이 첫 줄 앞에 BOM 을 보냅니다. bat 이 읽는 949 로 맞추고 되돌립니다.
+  $oldInput = $null
+  try { $oldInput = [Console]::InputEncoding; [Console]::InputEncoding = [Text.Encoding]::GetEncoding(949) } catch {}
+  try { $p = [Diagnostics.Process]::Start($psi) }
+  finally { if ($oldInput) { try { [Console]::InputEncoding = $oldInput } catch {} } }
   $out = $p.StandardOutput.ReadToEndAsync()
   $err = $p.StandardError.ReadToEndAsync()
   foreach ($l in $Lines) {

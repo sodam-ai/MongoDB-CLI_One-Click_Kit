@@ -126,7 +126,8 @@ function Start-Run([string]$Act, [string]$Settings) {
   if (Test-Running) { return $false }
   $m = New-Object Threading.Mutex($false, 'Local\MdbAtlasKitRun')
   try { $got = $m.WaitOne(0) } catch [Threading.AbandonedMutexException] { $got = $true }
-  if (-not $got) { $m.Dispose(); return $false }
+  # 다른 창이 작업 중: 이 창의 예전 기록 · 결과를 다시 내놓지 않는다
+  if (-not $got) { $m.Dispose(); $script:child = $null; $script:childLog = $null; return $false }
   $script:mutex = $m
   $script:runSeq++
   $script:childLog = Join-Path $dir ('run-' + $script:runSeq + '.log')
@@ -240,7 +241,7 @@ function Handle-Api($ctx, [string]$Path, $req) {
       if (-not (($body.confirm -is [bool]) -and $body.confirm)) { Send-Json $ctx @{ err = 'confirm' } 400; return }
     }
     $ps1act = if ($act -eq 'update') { 'install' } else { $act }
-    if (Start-Run $ps1act $settings) { $script:act = $act; $script:settings = $settings; Send-Json $ctx @{ ok = $true } } else { Send-Json $ctx @{ err = 'busy' } 409 }
+    if (Start-Run $ps1act $settings) { $script:act = $act; $script:settings = $settings; Send-Json $ctx @{ ok = $true } } else { Send-Json $ctx @{ err = 'busy'; mine = (Test-Running) } 409 }
     return
   }
   if ($Path -eq '/api/query') {

@@ -419,7 +419,11 @@ function startRun(act, settings) {
   var body = { act: act };
   if (act === 'uninstall') { body.settings = settings; body.confirm = true; }
   api('/api/run', body).then(function (r) {
-    if (r.status === 409) { watch(run || { act: act, settings: settings }); return; }
+    if (r.status === 409) {
+      if (r.data.mine) { watch(run || { act: act, settings: settings }); return; }
+      openView(NAMES[act]).add(note('warn', '다른 창에서 설치나 제거가 진행 중입니다. 끝난 뒤에 다시 눌러 주세요.'));
+      return;
+    }
     if (r.status !== 200) { openView(NAMES[act]).add(note('bad', '시작하지 못했습니다.')); return; }
     watch({ act: act, settings: settings });
   });

@@ -102,7 +102,8 @@ try {
   Equal '설치 시작' (Invoke-Api $s POST '/api/run' @{ act = 'install' }).Status 200
   $rs = (Invoke-Api $s GET '/api/state').Json
   True '상태: 도는 작업 이름' ($rs.running -and $rs.runAct -eq 'install')
-  Equal '실행 중에는 또 못 함' (Invoke-Api $s POST '/api/run' @{ act = 'install' }).Status 409
+  $again = Invoke-Api $s POST '/api/run' @{ act = 'install' }
+  True '실행 중에는 또 못 함(이 창의 작업)' ($again.Status -eq 409 -and $again.Json.mine -eq $true)
   Equal '실행 중 조회 거절' (Invoke-Api $s POST '/api/query' @{ what = 'projects' }).Status 409
   [void](Invoke-Api $s GET '/api/bye')
   Start-Sleep -Seconds 1
@@ -119,6 +120,21 @@ try {
   Equal '종료 코드' $rc 0
   True '한 번 시작하면 자동 설치 아님' (-not (Invoke-Api $s GET '/api/state').Json.autoInstall)
   True '작업 뒤 창 닫힘 처리로 종료' ($s.Process.WaitForExit(20000))
+
+  # 다른 창이 작업 중이면 거절하고, 이 창의 예전 기록 · 결과를 다시 내놓지 않는다
+  $s = Start-TestServer $kit 'home' $noop $none; $servers += $s
+  [void](Invoke-Api $s GET '/api/ping')
+  [void](Invoke-Api $s POST '/api/run' @{ act = 'install' })
+  for ($i = 0; $i -lt 40 -and (Invoke-Api $s GET '/api/log?from=0').Json.running; $i++) { Start-Sleep -Milliseconds 300 }
+  $m = New-Object Threading.Mutex($false, 'Local\MdbAtlasKitRun')
+  True '시험이 잠금을 잡음' ($m.WaitOne(10000))
+  try {
+    $r = Invoke-Api $s POST '/api/run' @{ act = 'update' }
+    True '다른 창 작업 중: 거절' ($r.Status -eq 409 -and $r.Json.mine -eq $false)
+    $l = (Invoke-Api $s GET '/api/log?from=0').Json
+    True '거절 뒤에 예전 결과 없음' (-not $l.running -and $null -eq $l.rc -and -not $l.text)
+  } finally { $m.ReleaseMutex(); $m.Dispose() }
+  Stop-TestServer $s
 
   # /api/menu 가 쓰는 명령줄 모양: 공백·괄호·&·! 가 든 경로
   $odd = "$tmp\한글 kit (1) & !"
